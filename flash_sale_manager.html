@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flash Sale Manager • Prototype HTML+JS (Fixed)</title>
+  <style>
+    :root{ --bg:#f6f7f9; --ink:#111827; --muted:#6b7280; --line:#d1d5db; --gap:16px; --radius:12px }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font:14px/1.45 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial;color:var(--ink);background:var(--bg)}
+    .app{max-width:1200px;margin:auto;padding:24px}
+    .topbar{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;display:flex;gap:12px;align-items:center;position:sticky;top:12px;z-index:20}
+    .brand{font-weight:700}
+    .spacer{flex:1}
+    .tabs a{display:inline-block;padding:8px 12px;margin-right:6px;border:1px dashed var(--line);border-radius:8px;color:inherit;text-decoration:none}
+    .tabs a.active{border-style:solid;background:#111827;color:#fff}
+
+    section{display:none;margin-top:16px}
+    section.active{display:block}
+
+    .card{background:#fff;border:1px dashed var(--line);border-radius:var(--radius);padding:16px}
+    .grid{display:grid;gap:var(--gap)}
+    .grid.cols-2{grid-template-columns:2fr 1fr}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .btn{border:1px dashed var(--line);background:#fff;border-radius:8px;padding:8px 10px;cursor:pointer}
+    .btn.primary{border-style:solid;border-color:#111827;color:#fff;background:#111827}
+    .btn.ghost{background:transparent}
+    .btn[disabled]{opacity:.5;cursor:not-allowed}
+    .input,.select,.textarea{border:1px dashed var(--line);border-radius:8px;padding:8px 10px;background:#fff;min-width:160px}
+    .textarea{min-height:40px;resize:vertical;width:100%}
+    .hint{color:var(--muted);font-size:12px}
+
+    table{width:100%;border-collapse:collapse}
+    th,td{border:1px dashed var(--line);padding:10px;text-align:left;vertical-align:top}
+    th{background:#fafafa;color:#111827}
+    .badge{display:inline-block;border:1px dashed var(--line);border-radius:999px;padding:2px 8px;font-size:12px;color:#374151;background:#F9FAFB}
+    .badge.live{background:#ECFDF5;border-color:#10B981;color:#065F46}
+    .badge.scheduled{background:#EEF2FF;border-color:#6366F1;color:#3730A3}
+    .badge.draft{background:#FEF3C7;border-color:#F59E0B;color:#92400E}
+    .badge.ended{background:#F3F4F6;border-color:#9CA3AF;color:#374151}
+
+    .sidebar .sum{display:grid;gap:8px}
+    .hr{height:1px;background:linear-gradient(90deg,transparent,#e5e7eb,transparent);margin:10px 0}
+    .footerbar{position:sticky;bottom:12px;display:flex;gap:8px;justify-content:flex-end;padding-top:8px}
+
+    .stepper{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 12px}
+    .step{display:flex;align-items:center;gap:8px}
+    .dot{width:22px;height:22px;border:1px dashed var(--line);border-radius:999px;display:grid;place-items:center}
+    .step.is-active .dot{border-style:solid;background:#111827;color:#fff}
+
+    .modal{position:fixed;inset:0;background:rgba(17,24,39,.45);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal.show{display:flex}
+    .dialog{background:#fff;border:1px solid var(--line);border-radius:12px;max-width:720px;width:100%;padding:16px}
+    .list{max-height:360px;overflow:auto;border:1px dashed var(--line);border-radius:10px}
+    .list button{display:flex;gap:8px;justify-content:space-between;width:100%;text-align:left;border:0;border-bottom:1px dashed var(--line);background:#fff;padding:10px 12px;cursor:pointer}
+    .list button:last-child{border-bottom:0}
+
+    .error{background:#FEF2F2;color:#991B1B;border:1px solid #FECACA;border-radius:10px;padding:10px}
+    .ok{background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;border-radius:10px;padding:10px}
+
+    @media (max-width:960px){.grid.cols-2{grid-template-columns:1fr}}
+
+    details.tests{margin-top:16px}
+    details.tests summary{cursor:pointer}
+    .pass{color:#065F46}
+    .fail{color:#991B1B}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">⚡ Flash Sale Manager — Prototype</div>
+      <div class="spacer"></div>
+      <div class="tabs" role="tablist" aria-label="Halaman">
+        <a href="#dashboard" data-tab="dashboard">Dashboard</a>
+        <a href="#create" data-tab="create">Buat Jadwal</a>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="active" aria-labelledby="dash-title">
+      <div class="grid">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h2 id="dash-title" style="margin:0">Daftar Jadwal</h2>
+            <div class="row">
+              <input id="searchEvent" class="input" placeholder="Cari event" aria-label="Cari" />
+              <select id="filterStatus" class="select" aria-label="Status">
+                <option value="">Status: Semua</option>
+                <option value="Draft">Draft</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="Live">Live</option>
+                <option value="Ended">Ended</option>
+              </select>
+              <button class="btn primary" id="gotoCreate">+ Buat Jadwal</button>
+            </div>
+          </div>
+          <div class="hr"></div>
+          <table aria-label="Tabel Jadwal">
+            <thead>
+              <tr>
+                <th>Event</th>
+                <th>Mulai</th>
+                <th>Selesai</th>
+                <th>Status</th>
+                <th>SKU</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="eventsTbody"><!-- filled by JS --></tbody>
+          </table>
+          <p class="hint" style="margin-top:8px">Status diupdate otomatis berdasarkan waktu sistem.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CREATE / WIZARD 2 LANGKAH -->
+    <section id="create" aria-labelledby="create-title">
+      <div class="grid cols-2">
+        <div class="card">
+          <h2 id="create-title" style="margin-top:0">Buat Jadwal</h2>
+          <div class="stepper" aria-label="Langkah">
+            <div class="step is-active" id="step1dot"><div class="dot">1</div><div>Detail Jadwal</div></div>
+            <div class="step" id="step2dot"><div class="dot">2</div><div>Susun SKU</div></div>
+          </div>
+          <div class="hr"></div>
+
+          <!-- STEP 1: DETAIL JADWAL -->
+          <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
+            <div>
+              <label class="hint">Nama Event</label>
+              <input id="evtName" class="input" placeholder="Contoh: 11.11 Morning Blast" />
+            </div>
+            <div>
+              <label class="hint">Label (opsional)</label>
+              <input id="evtLabel" class="input" placeholder="Internal tag" />
+            </div>
+            <div>
+              <label class="hint">Mulai</label>
+              <input id="evtStart" class="input" type="datetime-local" />
+            </div>
+            <div>
+              <label class="hint">Selesai</label>
+              <input id="evtEnd" class="input" type="datetime-local" />
+            </div>
+            <div style="grid-column:1/-1">
+              <label class="hint">Catatan</label>
+              <textarea id="evtNote" class="textarea" placeholder="Catatan singkat"></textarea>
+            </div>
+          </div>
+
+          <div class="hr"></div>
+
+          <!-- STEP 2: SKU TABLE -->
+          <div class="row" style="justify-content:space-between">
+            <div class="row">
+              <button class="btn" id="btnAddSku">Tambah SKU</button>
+              <button class="btn ghost" id="btnClearSku">Kosongkan</button>
+            </div>
+            <div class="hint">Maks 6 SKU</div>
+          </div>
+          <div class="hr"></div>
+          <table aria-label="Tabel SKU">
+            <thead>
+              <tr>
+                <th style="width:28%">SKU</th>
+                <th>Harga Normal</th>
+                <th>Stok</th>
+                <th>Diskon %</th>
+                <th>Qty FS</th>
+                <th>Harga Promo</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="skuTbody">
+              <tr class="row-empty">
+                <td class="hint">(Kosong) — tambah SKU</td>
+                <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+                <td><button class="btn" disabled>Hapus</button></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="footerbar">
+            <button class="btn" id="btnSaveDraft">Simpan Draft</button>
+            <button class="btn" id="btnSchedule">Jadwalkan</button>
+            <button class="btn primary" id="btnPublish">Publish</button>
+          </div>
+        </div>
+
+        <aside class="card sidebar">
+          <h3 style="margin-top:0">Ringkasan</h3>
+          <div class="sum">
+            <div class="row"><span class="hint" style="min-width:140px">Status</span><span id="summaryStatus" class="badge draft">Draft</span></div>
+            <div class="row"><span class="hint" style="min-width:140px">Total SKU</span><strong id="summarySku">0/6</strong></div>
+            <div class="row"><span class="hint" style="min-width:140px">Rentang Diskon</span><strong id="summaryDisc">—</strong></div>
+            <div class="row"><span class="hint" style="min-width:140px">Stok Dialokasikan</span><strong id="summaryQty">—</strong></div>
+          </div>
+          <div class="hr"></div>
+          <div id="issuesBox" class="error" style="display:none"></div>
+          <div id="okBox" class="ok" style="display:none">Siap dipublish ✅</div>
+          <p class="hint" style="margin-top:8px">Validasi diproses real-time saat Anda mengedit.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- PRODUCT PICKER MODAL -->
+    <div id="picker" class="modal" aria-hidden="true" role="dialog" aria-label="Pilih Produk">
+      <div class="dialog">
+        <div class="row" style="justify-content:space-between">
+          <h3 style="margin:0">Pilih Produk</h3>
+          <button class="btn" id="pickerClose">Tutup</button>
+        </div>
+        <div class="row" style="margin:8px 0 12px">
+          <input id="pickerSearch" class="input" placeholder="Cari kode/nama..." />
+        </div>
+        <div class="list" id="pickerList"><!-- items injected --></div>
+      </div>
+    </div>
+
+    <p class="hint" style="margin-top:24px">Catatan: Ini prototipe HTML/JS sederhana (tanpa backend). Data disimpan di <code>localStorage</code>.</p>
+
+    <details class="tests">
+      <summary>Unit tests (klik untuk lihat hasil)</summary>
+      <div id="testResults" class="card" style="margin-top:8px"></div>
+    </details>
+  </div>
+
+<script>
+(function(){
+  // ===== Helpers =====
+  const $ = (sel, ctx=document) => ctx.querySelector(sel);
+  const $$ = (sel, ctx=document) => Array.from(ctx.querySelectorAll(sel));
+  const toIDR = n => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
+  const fmtTime = iso => iso ? new Date(iso).toLocaleString('id-ID',{year:'2-digit',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
+  const now = () => new Date();
+  const uid = () => Math.random().toString(36).slice(2,10);
+
+  // ===== Dummy Catalog =====
+  const CATALOG = [
+    {id:'SKU-001', name:'Kopi Arabica 200g', price:75000, stock:120},
+    {id:'SKU-002', name:'Kopi Robusta 1kg', price:120000, stock:80},
+    {id:'SKU-003', name:'Drip Bag Starter (10x)', price:95000, stock:55},
+    {id:'SKU-004', name:'Teh Matcha 250g', price:110000, stock:34},
+    {id:'SKU-005', name:'Cocoa Premium 500g', price:88000, stock:76},
+    {id:'SKU-006', name:'Madu Hutan 300ml', price:65000, stock:60},
+    {id:'SKU-007', name:'Granola Almond 400g', price:99000, stock:42},
+    {id:'SKU-008', name:'Susu Oat 1L', price:47000, stock:150},
+    {id:'SKU-009', name:'Botol Tumbler 600ml', price:120000, stock:30},
+    {id:'SKU-010', name:'Cangkir Keramik', price:65000, stock:64},
+    {id:'SKU-011', name:'Kopi Luwak 100g', price:250000, stock:12},
+    {id:'SKU-012', name:'French Press', price:210000, stock:25},
+  ];
+
+  // ===== State (persisted) =====
+  let EVENTS = JSON.parse(localStorage.getItem('fs_events')||'[]');
+
+  // ===== Tabs =====
+  function showTab(id){
+    $$('#dashboard, #create').forEach(s=>s.classList.remove('active'));
+    $('#'+id).classList.add('active');
+    $$('.tabs a').forEach(a=>a.classList.toggle('active', a.dataset.tab===id));
+  }
+  window.addEventListener('hashchange', ()=>{
+    const id = location.hash.replace('#','')||'dashboard';
+    showTab(id);
+  });
+  $('#gotoCreate').addEventListener('click',()=>{location.hash='#create'});
+
+  // ===== Create form state =====
+  let SELECTED = []; // items: {id,name,price,stock,discount,qty}
+
+  function resetForm(){
+    $('#evtName').value=''; $('#evtLabel').value=''; $('#evtStart').value=''; $('#evtEnd').value=''; $('#evtNote').value='';
+    SELECTED = []; renderSkuTable(); updateSummary();
+  }
+
+  // ===== Product Picker =====
+  const picker = $('#picker');
+  const pickerList = $('#pickerList');
+  function openPicker(){
+    $('#pickerSearch').value='';
+    renderPicker('');
+    picker.classList.add('show'); picker.setAttribute('aria-hidden','false');
+  }
+  function closePicker(){ picker.classList.remove('show'); picker.setAttribute('aria-hidden','true'); }
+  $('#btnAddSku').addEventListener('click', ()=>{
+    if(SELECTED.length>=6){ alert('Maksimum 6 SKU per event.'); return; }
+    openPicker();
+  });
+  $('#pickerClose').addEventListener('click', closePicker);
+  $('#picker').addEventListener('click', (e)=>{ if(e.target===picker) closePicker(); });
+  $('#pickerSearch').addEventListener('input', (e)=> renderPicker(e.target.value.trim().toLowerCase()));
+
+  function renderPicker(q){
+    pickerList.innerHTML='';
+    CATALOG.filter(p=> (p.id+' '+p.name).toLowerCase().includes(q)).forEach(p=>{
+      const btn=document.createElement('button');
+      btn.innerHTML=`<span><strong>${p.id}</strong> — ${p.name}</span><span>${toIDR(p.price)} • Stok ${p.stock}</span>`;
+      btn.onclick=()=>{
+        if(SELECTED.some(i=>i.id===p.id)){ alert('SKU sudah dipilih.'); return; }
+        if(SELECTED.length>=6){ alert('Maksimum 6 SKU.'); return; }
+        SELECTED.push({id:p.id,name:p.name,price:p.price,stock:p.stock,discount:10,qty:1});
+        renderSkuTable(); updateSummary(); closePicker();
+      }
+      pickerList.appendChild(btn);
+    })
+  }
+
+  // ===== SKU table =====
+  function renderSkuTable(){
+    const tb = $('#skuTbody'); tb.innerHTML='';
+    if(SELECTED.length===0){
+      const tr=document.createElement('tr'); tr.className='row-empty';
+      tr.innerHTML='<td class="hint">(Kosong) — tambah SKU</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><button class="btn" disabled>Hapus</button></td>';
+      tb.appendChild(tr); return;
+    }
+    SELECTED.forEach((it,idx)=>{
+      const promo = Math.max(1, Math.floor(it.price * (1 - (Number(it.discount)||0)/100)));
+      const tr = document.createElement('tr'); tr.dataset.idx=idx;
+      tr.innerHTML = `
+        <td><div><strong>${it.id}</strong><div class="hint">${it.name}</div></div></td>
+        <td>${toIDR(it.price)}</td>
+        <td>${it.stock}</td>
+        <td><input class="input" type="number" min="1" max="90" step="1" value="${it.discount}" data-field="discount" style="width:90px"></td>
+        <td><input class="input" type="number" min="1" max="${it.stock}" step="1" value="${it.qty}" data-field="qty" style="width:90px"></td>
+        <td data-field="promo">${toIDR(promo)}</td>
+        <td><button class="btn" data-action="remove">Hapus</button></td>`;
+      tb.appendChild(tr);
+    });
+  }
+
+  $('#skuTbody').addEventListener('input', (e)=>{
+    const tr = e.target.closest('tr'); if(!tr) return; const idx = Number(tr.dataset.idx);
+    const field = e.target.dataset.field; if(!field) return;
+    const val = Number(e.target.value);
+    if(field==='discount'){ SELECTED[idx].discount = isNaN(val)?0:val }
+    if(field==='qty'){ SELECTED[idx].qty = isNaN(val)?0:val }
+    const it = SELECTED[idx];
+    const promo = Math.max(1, Math.floor(it.price * (1 - (Number(it.discount)||0)/100)));
+    tr.querySelector('[data-field="promo"]').textContent = toIDR(promo);
+    updateSummary();
+  });
+
+  $('#skuTbody').addEventListener('click', (e)=>{
+    const btn = e.target.closest('button'); if(!btn) return;
+    const tr = e.target.closest('tr'); if(!tr) return; const idx = Number(tr.dataset.idx);
+    if(btn.dataset.action==='remove'){
+      SELECTED.splice(idx,1); renderSkuTable(); updateSummary();
+    }
+  });
+
+  $('#btnClearSku').addEventListener('click', ()=>{ SELECTED=[]; renderSkuTable(); updateSummary(); });
+
+  // ===== Validation & Summary =====
+  function collectIssues({published}){
+    const issues=[];
+    const name=$('#evtName').value.trim();
+    const s=$('#evtStart').value, e=$('#evtEnd').value;
+    const start = s? new Date(s):null; const end = e? new Date(e):null;
+
+    if(!name) issues.push('Nama event wajib diisi.');
+    if(!start||!end) issues.push('Waktu mulai & selesai wajib diisi.');
+    if(start && end && start>=end) issues.push('Waktu mulai harus sebelum waktu selesai.');
+
+    if(published){
+      if(SELECTED.length===0) issues.push('Minimal 1 SKU untuk publish.');
+      if(SELECTED.length>6) issues.push('Maksimum 6 SKU.');
+      if(start && end){
+        const overlap = EVENTS.find(ev => ev.published && new Date(ev.startAt) < end && new Date(ev.endAt) > start);
+        if(overlap){ issues.push(`Jadwal bentrok dengan "${overlap.name}".`); }
+      }
+    }
+
+    const seen = new Set();
+    SELECTED.forEach(it=>{
+      if(seen.has(it.id)) issues.push(`Duplikat SKU ${it.id}.`); seen.add(it.id);
+      if(!(it.discount>=1 && it.discount<=90)) issues.push(`Diskon SKU ${it.id} harus 1–90%.`);
+      if(!(it.qty>=1 && it.qty<=it.stock)) issues.push(`Qty SKU ${it.id} harus 1–${it.stock}.`);
+      const promo = Math.max(1, Math.floor(it.price*(1-it.discount/100)));
+      if(promo<1) issues.push(`Harga promo SKU ${it.id} tidak valid.`);
+    });
+
+    return issues;
+  }
+
+  function updateSummary(){
+    const badge=$('#summaryStatus');
+    badge.className='badge draft'; badge.textContent='Draft';
+    const disc = SELECTED.map(i=>Number(i.discount)||0);
+    const minD = disc.length? Math.min(...disc):null;
+    const maxD = disc.length? Math.max(...disc):null;
+    $('#summarySku').textContent = `${SELECTED.length}/6`;
+    $('#summaryDisc').textContent = disc.length? `${minD}% – ${maxD}%` : '—';
+    const totalQty = SELECTED.reduce((a,b)=>a+(Number(b.qty)||0),0);
+    $('#summaryQty').textContent = totalQty? String(totalQty) : '—';
+
+    const issues = collectIssues({published:false});
+    const box = $('#issuesBox'); const ok = $('#okBox');
+    if(issues.length){ box.style.display='block'; box.innerHTML = '<strong>Perlu diperbaiki:</strong><ul style="margin:6px 0 0;padding-left:18px">'+issues.map(i=>`<li>${i}</li>`).join('')+'</ul>'; ok.style.display='none'; }
+    else { box.style.display='none'; ok.style.display='block'; ok.textContent='Detail dasar valid. Anda bisa simpan draft atau lanjut jadwalkan/publish.'; }
+  }
+
+  // ===== Compute Status =====
+  function statusFrom(ev){
+    if(!ev.published) return 'Draft';
+    const n = now(); const s=new Date(ev.startAt), e=new Date(ev.endAt);
+    if(n < s) return 'Scheduled';
+    if(n >= s && n < e) return 'Live';
+    return 'Ended';
+  }
+
+  // ===== Events Table =====
+  function renderEvents(){
+    const q = $('#searchEvent').value.trim().toLowerCase();
+    const f = $('#filterStatus').value;
+    const tb = $('#eventsTbody'); tb.innerHTML='';
+
+    EVENTS.forEach((ev)=>{
+      const s = statusFrom(ev);
+      if(q && !(ev.name.toLowerCase().includes(q))) return;
+      if(f && s!==f) return;
+      const tr=document.createElement('tr');
+      tr.innerHTML = `
+        <td>${ev.name}<div class="hint">${ev.label||''}</div></td>
+        <td>${fmtTime(ev.startAt)}</td>
+        <td>${fmtTime(ev.endAt)}</td>
+        <td><span class="badge ${s.toLowerCase()}">${s}</span></td>
+        <td>${ev.items.length}</td>
+        <td class="row">
+          <button class="btn" data-act="view" data-id="${ev.id}">Riwayat</button>
+          <button class="btn" data-act="del" data-id="${ev.id}">Hapus</button>
+        </td>`;
+      tb.appendChild(tr);
+    });
+    localStorage.setItem('fs_events', JSON.stringify(EVENTS));
+  }
+
+  $('#eventsTbody').addEventListener('click', (e)=>{
+    const btn = e.target.closest('button'); if(!btn) return;
+    const id = btn.dataset.id; const idx = EVENTS.findIndex(x=>x.id===id);
+    if(idx<0) return;
+    if(btn.dataset.act==='del'){
+      if(confirm('Hapus event ini?')){ EVENTS.splice(idx,1); renderEvents(); }
+    }
+    if(btn.dataset.act==='view'){
+      const ev = EVENTS[idx];
+      alert(`${ev.name}\nSKU: ${ev.items.length}\nStatus: ${statusFrom(ev)}`);
+    }
+  });
+
+  $('#searchEvent').addEventListener('input', renderEvents);
+  $('#filterStatus').addEventListener('change', renderEvents);
+
+  // ===== Persisted sample (if none) =====
+  if(EVENTS.length===0){
+    EVENTS.push({
+      id:uid(), name:'11.11 Morning Blast', label:'priority', note:'',
+      startAt:new Date(Date.now()+ 36e5).toISOString(), // +1h
+      endAt:new Date(Date.now()+ 4*36e5).toISOString(), // +4h
+      items:[{id:'SKU-001',name:'Kopi Arabica 200g',price:75000,stock:120,discount:20,qty:20}],
+      published:true, createdAt:new Date().toISOString()
+    });
+  }
+
+  // ===== Actions: Save Draft / Schedule / Publish =====
+  function buildEventObject({published}){
+    const name=$('#evtName').value.trim();
+    const label=$('#evtLabel').value.trim();
+    const note=$('#evtNote').value.trim();
+    const start=$('#evtStart').value; const end=$('#evtEnd').value;
+    return {
+      id: uid(), name, label, note,
+      startAt: new Date(start).toISOString(),
+      endAt: new Date(end).toISOString(),
+      items: SELECTED.map(it=>({...it})),
+      published, createdAt: new Date().toISOString()
+    };
+  }
+
+  function tryCreate({published}){
+    const issues = collectIssues({published});
+    if(published){
+      if(issues.length){
+        alert(`Tidak bisa lanjut. Mohon perbaiki terlebih dahulu:\n\n- ${issues.join('\n- ')}`);
+        return false;
+      }
+    } else {
+      const must = issues.filter(x=>/wajib|sebelum/.test(x));
+      if(must.length){
+        alert(`Draft belum valid:\n\n- ${must.join('\n- ')}`);
+        return false;
+      }
+    }
+    const ev = buildEventObject({published});
+    EVENTS.push(ev); renderEvents(); resetForm(); location.hash='#dashboard';
+    return true;
+  }
+
+  $('#btnSaveDraft').addEventListener('click', ()=>{ tryCreate({published:false}); });
+  $('#btnSchedule').addEventListener('click', ()=>{ tryCreate({published:true}); });
+  $('#btnPublish').addEventListener('click', ()=>{ tryCreate({published:true}); });
+
+  // ===== Initial render =====
+  renderEvents();
+  renderSkuTable();
+  updateSummary();
+
+  // Auto-refresh statuses every minute
+  setInterval(renderEvents, 60*1000);
+
+  // Initialize tab from hash
+  showTab((location.hash||'#dashboard').slice(1));
+
+  // ====== Minimal unit tests (visible in <details>) ======
+  function runTests(){
+    const out = [];
+    function ok(name, cond){ out.push({name, pass: !!cond}); }
+
+    // Test statusFrom
+    const nowMs = Date.now();
+    ok('statusFrom: Scheduled when future', statusFrom({published:true,startAt:new Date(nowMs+6e4).toISOString(),endAt:new Date(nowMs+12e4).toISOString()})==='Scheduled');
+    ok('statusFrom: Live when between', statusFrom({published:true,startAt:new Date(nowMs-6e4).toISOString(),endAt:new Date(nowMs+6e4).toISOString()})==='Live');
+    ok('statusFrom: Ended when past', statusFrom({published:true,startAt:new Date(nowMs-12e4).toISOString(),endAt:new Date(nowMs-6e4).toISOString()})==='Ended');
+    ok('statusFrom: Draft when not published', statusFrom({published:false,startAt:new Date(nowMs+6e4).toISOString(),endAt:new Date(nowMs+12e4).toISOString()})==='Draft');
+
+    // Prepare form for collectIssues tests
+    const prev = {name:$('#evtName').value, start:$('#evtStart').value, end:$('#evtEnd').value};
+    $('#evtName').value = 'Unit Test Event';
+    const start = new Date(nowMs+3e6); // +50 min
+    const end = new Date(nowMs+6e6);   // +100 min
+    $('#evtStart').value = start.toISOString().slice(0,16);
+    $('#evtEnd').value = end.toISOString().slice(0,16);
+
+    // Test: published requires at least 1 SKU
+    const keepSelected = [...SELECTED];
+    SELECTED = [];
+    ok('collectIssues: requires at least 1 SKU for publish', collectIssues({published:true}).some(x=>x.includes('Minimal 1 SKU')));
+
+    // Test: duplicate SKU detection
+    SELECTED = [
+      {id:'SKU-001',name:'A',price:1000,stock:10,discount:10,qty:1},
+      {id:'SKU-001',name:'A',price:1000,stock:10,discount:10,qty:1}
+    ];
+    ok('collectIssues: detects duplicate SKU', collectIssues({published:true}).some(x=>x.includes('Duplikat SKU')));
+
+    // Restore
+    SELECTED = keepSelected; $('#evtName').value=prev.name; $('#evtStart').value=prev.start; $('#evtEnd').value=prev.end;
+
+    // Render results
+    const el = $('#testResults');
+    el.innerHTML = '<ol style="margin:0;padding-left:18px">'+out.map(t=>`<li class="${t.pass?'pass':'fail'}">${t.pass?'✓':'✗'} ${t.name}</li>`).join('')+'</ol>';
+    console.table(out);
+  }
+  runTests();
+})();
+</script>
+  
+<!-- =====================
+     ADD-ON: Force Publish (Scheduled -> Published/Live)
+     Tidak mengubah kode di atas. Hanya menambah fitur & test tambahan.
+===================== -->
+<script>
+(function(){
+  // Helper: ambil id event dari baris tabel
+  function getIdFromRow(tr){
+    const del = tr.querySelector('button[data-act="del"]');
+    const view = tr.querySelector('button[data-act="view"]');
+    return (del && del.dataset.id) || (view && view.dataset.id) || null;
+  }
+  // Cek apakah baris berstatus Scheduled dari badge di tabel
+  function isScheduledRow(tr){
+    const b = tr.querySelector('.badge');
+    return !!(b && b.textContent && b.textContent.trim()==='Scheduled');
+  }
+  // Transformasi publish now yang aman untuk data event (pure function)
+  function publishNowTransform(ev, nowMs){
+    const n = nowMs || Date.now();
+    const start = new Date(ev.startAt).getTime();
+    const end = new Date(ev.endAt).getTime();
+    const out = Object.assign({}, ev);
+    out.published = true; // pastikan published
+    if(n < end){
+      // Jadikan LIVE sekarang: geser startAt ke masa kini (sedikit di masa lalu agar n >= start)
+      out.startAt = new Date(n - 1000).toISOString();
+      // endAt tetap
+    } else {
+      // Slot sudah lewat, perpanjang 1 jam dari sekarang
+      out.startAt = new Date(n).toISOString();
+      out.endAt = new Date(n + 60*60*1000).toISOString();
+    }
+    return out;
+  }
+  // Tambah tombol "Publish Sekarang" pada baris Scheduled
+  function enhanceRows(){
+    document.querySelectorAll('#eventsTbody tr').forEach(tr=>{
+      if(!isScheduledRow(tr)) return;
+      const actionsCell = tr.querySelector('td:last-child');
+      if(!actionsCell) return;
+      if(actionsCell.querySelector('[data-act="force-publish"]')) return; // sudah ada
+      const btn = document.createElement('button');
+      btn.className = 'btn';
+      btn.setAttribute('data-act','force-publish');
+      btn.textContent = 'Publish Sekarang';
+      btn.addEventListener('click', ()=>{
+        const id = getIdFromRow(tr);
+        if(!id){ alert('ID event tidak ditemukan.'); return; }
+        const data = JSON.parse(localStorage.getItem('fs_events')||'[]');
+        const idx = data.findIndex(e=>e.id===id);
+        if(idx<0){ alert('Event tidak ditemukan di storage.'); return; }
+        const updated = publishNowTransform(data[idx]);
+        data[idx] = updated;
+        localStorage.setItem('fs_events', JSON.stringify(data));
+        // Reload agar skrip utama memuat ulang EVENTS dari localStorage & render ulang
+        location.reload();
+      });
+      actionsCell.appendChild(btn);
+    });
+  }
+  // Observasi perubahan tabel agar tombol ditambahkan setelah render ulang
+  const tbody = document.getElementById('eventsTbody');
+  if(tbody){
+    const obs = new MutationObserver(m=>{
+      if(m.some(x=>x.type==='childList')) enhanceRows();
+    });
+    obs.observe(tbody, {childList:true, subtree:true});
+  }
+  // Jalankan sekali saat awal
+  enhanceRows();
+
+  // ===== Tambahan Unit Tests untuk fitur baru =====
+  (function runForcePublishTests(){
+    const out=[]; const ok=(name,cond)=>out.push({name,pass:!!cond});
+    const nowMs = Date.now();
+    const base = { id:'t1', name:'X', published:true, startAt:new Date(nowMs+3600e3).toISOString(), endAt:new Date(nowMs+7200e3).toISOString(), items:[] };
+    const after = publishNowTransform(base, nowMs);
+    ok('publishNow: startAt <= now untuk jadikan Live', new Date(after.startAt).getTime() <= nowMs);
+    ok('publishNow: endAt tetap di masa depan', new Date(after.endAt).getTime() > nowMs);
+    const past = { id:'t2', name:'Y', published:true, startAt:new Date(nowMs-7200e3).toISOString(), endAt:new Date(nowMs-3600e3).toISOString(), items:[] };
+    const after2 = publishNowTransform(past, nowMs);
+    ok('publishNow: slot kadaluarsa diperpanjang +1 jam', new Date(after2.endAt).getTime() - new Date(after2.startAt).getTime() >= 3600e3);
+    // Render hasil ke panel test yang sudah ada (tambahkan, tidak menimpa)
+    const el = document.getElementById('testResults');
+    if(el){
+      const ul = document.createElement('ul');
+      ul.style.marginTop = '8px';
+      out.forEach(t=>{
+        const li=document.createElement('li');
+        li.className = t.pass?'pass':'fail';
+        li.textContent = `${t.pass?'✓':'✗'} ${t.name}`;
+        ul.appendChild(li);
+      });
+      el.appendChild(ul);
+    }
+  })();
+})();
+</script>
+
+<!-- =====================
+     ADD-ON 2: Rollback (Revert from Force Publish)
+     Tidak mengubah kode di atas. Menambahkan tombol & handler rollback.
+===================== -->
+<script>
+(function(){
+  // ===== Helpers (local) =====
+  function loadEvents(){ try{return JSON.parse(localStorage.getItem('fs_events')||'[]')}catch(_){return []} }
+  function saveEvents(arr){ localStorage.setItem('fs_events', JSON.stringify(arr)); }
+  function getRowId(tr){
+    const del = tr.querySelector('button[data-act="del"]');
+    const view = tr.querySelector('button[data-act="view"]');
+    return (del && del.dataset.id) || (view && view.dataset.id) || null;
+  }
+  function forcePublishTransform(ev, nowMs){
+    const n = nowMs||Date.now();
+    const end = new Date(ev.endAt).getTime();
+    const out = Object.assign({}, ev, { published: true });
+    if(n < end){ out.startAt = new Date(n-1000).toISOString(); }
+    else { out.startAt = new Date(n).toISOString(); out.endAt = new Date(n+3600e3).toISOString(); }
+    return out;
+  }
+  function ensureBackup(ev){
+    if(!ev.__backup){ ev.__backup = { startAt: ev.startAt, endAt: ev.endAt, published: ev.published, at: new Date().toISOString() }; }
+    return ev;
+  }
+  function rollbackTransform(ev){
+    if(!ev.__backup) return ev; // nothing to do
+    const b = ev.__backup;
+    const out = Object.assign({}, ev, { startAt: b.startAt, endAt: b.endAt, published: b.published });
+    // Hapus backup setelah rollback agar tidak berantai tanpa kontrol
+    delete out.__backup;
+    return out;
+  }
+
+  // ===== UI: Tambah tombol Rollback pada baris yang punya backup =====
+  function addRollbackButtons(){
+    const data = loadEvents();
+    document.querySelectorAll('#eventsTbody tr').forEach(tr=>{
+      const id = getRowId(tr); if(!id) return;
+      const ev = data.find(e=>e.id===id); if(!ev || !ev.__backup) return;
+      const actions = tr.querySelector('td:last-child'); if(!actions) return;
+      if(actions.querySelector('[data-act="rollback"]')) return;
+      const btn = document.createElement('button');
+      btn.className = 'btn ghost';
+      btn.setAttribute('data-act','rollback');
+      btn.textContent = 'Rollback';
+      actions.appendChild(btn);
+    });
+  }
+
+  // ===== Override: Intercept klik Force Publish untuk menyimpan backup =====
+  document.addEventListener('click', function(e){
+    const btn = e.target.closest('button[data-act="force-publish"]');
+    if(!btn) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const tr = btn.closest('tr'); if(!tr){ alert('Row tidak ditemukan.'); return; }
+    const id = getRowId(tr); if(!id){ alert('ID event tidak ditemukan.'); return; }
+    const data = loadEvents(); const idx = data.findIndex(x=>x.id===id);
+    if(idx<0){ alert('Event tidak ada di storage.'); return; }
+    const ev = ensureBackup(data[idx]);
+    const updated = forcePublishTransform(ev);
+    data[idx] = updated; saveEvents(data);
+    location.reload();
+  }, true); // capture: true supaya mendahului handler lain
+
+  // ===== Handler: Rollback =====
+  document.addEventListener('click', function(e){
+    const btn = e.target.closest('button[data-act="rollback"]');
+    if(!btn) return;
+    const tr = btn.closest('tr'); if(!tr) return;
+    const id = getRowId(tr); if(!id) return;
+    const data = loadEvents(); const idx = data.findIndex(x=>x.id===id);
+    if(idx<0) return;
+    const ev = data[idx];
+    if(!ev.__backup){ alert('Tidak ada snapshot untuk rollback.'); return; }
+    if(!confirm('Kembalikan event ke jadwal sebelum "Publish Sekarang"?')) return;
+    data[idx] = rollbackTransform(ev); saveEvents(data);
+    location.reload();
+  });
+
+  // ===== Observe render dan jalankan sekali =====
+  const tbody = document.getElementById('eventsTbody');
+  if(tbody){
+    const obs = new MutationObserver(m=>{ if(m.some(x=>x.type==='childList')) addRollbackButtons(); });
+    obs.observe(tbody, {childList:true, subtree:true});
+  }
+  addRollbackButtons();
+
+  // ===== Unit Tests (tambahan) =====
+  (function runRollbackTests(){
+    const list=[]; const ok=(name,c)=>list.push({name,pass:!!c});
+    const nowMs = Date.now();
+    // Case 1: backup dibuat & force publish menghasilkan startAt <= now
+    const ev1 = {id:'t1', name:'X', published:true, startAt:new Date(nowMs+7200e3).toISOString(), endAt:new Date(nowMs+10800e3).toISOString(), items:[]};
+    const withB1 = ensureBackup(Object.assign({}, ev1));
+    const fp1 = forcePublishTransform(withB1, nowMs);
+    ok('forcePublish men-set startAt <= now', new Date(fp1.startAt).getTime() <= nowMs);
+    ok('backup tersimpan', !!fp1.__backup && !!fp1.__backup.startAt);
+    // Case 2: rollback mengembalikan nilai sebelumnya dan menghapus backup
+    const rb = rollbackTransform(fp1);
+    ok('rollback mengembalikan startAt', rb.startAt===ev1.startAt);
+    ok('rollback mengembalikan endAt', rb.endAt===ev1.endAt);
+    ok('backup terhapus setelah rollback', !rb.__backup);
+
+    // Tampilkan di panel test (append, tidak menimpa)
+    const el=document.getElementById('testResults');
+    if(el){
+      const ul=document.createElement('ul'); ul.style.marginTop='8px';
+      list.forEach(t=>{ const li=document.createElement('li'); li.className=t.pass?'pass':'fail'; li.textContent=`${t.pass?'✓':'✗'} ${t.name}`; ul.appendChild(li); });
+      el.appendChild(ul);
+    }
+  })();
+})();
+</script>
+
+</body>
+</html>
